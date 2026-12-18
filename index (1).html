@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loan EMI Calculator – monthly payment and repayment schedule</title>
+<meta name="claude:search" content="A loan EMI calculator. Enter a loan amount, annual interest rate and tenure to see the monthly installment, total interest, total payment and a year-by-year repayment schedule. Works for home loans, car loans and personal loans, with a currency switch. Similar to a mortgage or loan payment calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef2f1;--surface:#ffffff;--ink:#0f2a2e;--muted:#4f6669;--line:#cbd6d4;--prin:#1f6f6b;--int:#d9981e;--focus:#0b57d0;--field:#f7faf9;--bad:#a3261c;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1819;--surface:#132527;--ink:#e6f0ef;--muted:#9bb2b4;--line:#27403f;--prin:#4cc1b8;--int:#f0b84a;--focus:#8ab4ff;--field:#0f1f21;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#0c1819;--surface:#132527;--ink:#e6f0ef;--muted:#9bb2b4;--line:#27403f;--prin:#4cc1b8;--int:#f0b84a;--focus:#8ab4ff;--field:#0f1f21;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-variant-numeric:tabular-nums}
+.wrap{max-width:62rem;margin:0 auto;padding:2rem 1rem 3rem}
+h1{font-size:clamp(1.7rem,4.5vw,2.4rem);line-height:1.15;margin:0 0 .5rem;letter-spacing:-.02em}
+h2{font-size:1.1rem;margin:0 0 1rem}
+.lede{margin:0 0 1.75rem;color:var(--muted);max-width:42rem}
+.grid{display:grid;gap:1.25rem;grid-template-columns:1fr;margin-bottom:1.25rem}
+@media (min-width:860px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1.4rem}
+.field{margin-bottom:1.3rem}
+.field label,.field .lab{display:block;font-weight:600;margin-bottom:.4rem}
+.row{display:flex;gap:.5rem}
+input[type=number],select{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.55rem .7rem;min-height:2.75rem}
+select{width:auto;min-width:6.5rem}
+input[type=range]{width:100%;margin:.7rem 0 0;accent-color:var(--prin)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#err{color:var(--bad);min-height:1.4em;margin:0;font-weight:600}
+.result{display:flex;flex-direction:column;justify-content:center}
+.k{margin:0;color:var(--muted)}
+.big{margin:.1rem 0 1.4rem;font-size:clamp(2.3rem,8vw,3.6rem);font-weight:700;line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
+.bar{display:flex;gap:3px;height:16px;border-radius:4px;overflow:hidden;background:var(--line);margin-bottom:1.1rem}
+.bar span{display:block;height:100%;transition:width .25s ease}
+#bp{background:var(--prin)}#bi{background:var(--int)}
+dl{margin:0;display:grid;gap:.7rem}
+dl div{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:.6rem}
+dl div:last-child{border-bottom:0;padding-bottom:0}
+dt{display:flex;align-items:center;gap:.55rem;color:var(--muted)}
+dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.sw{width:.8rem;height:.8rem;border-radius:2px;display:inline-block}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:30rem;border-collapse:collapse}
+th,td{padding:.6rem .7rem;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+.about{margin-top:1.25rem;color:var(--muted);max-width:44rem}
+.about h2{color:var(--ink)}
+.about p{margin:0 0 .8rem}
+code{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:.1rem .35rem;font-size:.92em;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Loan EMI calculator</h1>
+<p class="lede">Enter your loan details to see the monthly payment, the total interest you will pay, and how the balance falls year by year.</p>
+
+<div class="grid">
+<section class="panel" aria-labelledby="in-h">
+<h2 id="in-h">Your loan</h2>
+<div class="field">
+<label for="cur">Currency</label>
+<select id="cur">
+<option value="INR">₹ INR</option>
+<option value="USD">$ USD</option>
+<option value="EUR">€ EUR</option>
+<option value="GBP">£ GBP</option>
+</select>
+</div>
+<div class="field">
+<label for="amt">Loan amount</label>
+<input id="amt" type="number" inputmode="decimal" min="0" step="any">
+<input id="amtR" type="range" aria-label="Loan amount slider">
+</div>
+<div class="field">
+<label for="rate">Interest rate per year (%)</label>
+<input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.05">
+<input id="rateR" type="range" min="1" max="30" step="0.05" aria-label="Interest rate slider">
+</div>
+<div class="field">
+<label for="ten">Loan tenure</label>
+<div class="row">
+<input id="ten" type="number" inputmode="numeric" min="1" step="1">
+<select id="unit" aria-label="Tenure unit">
+<option value="years">Years</option>
+<option value="months">Months</option>
+</select>
+</div>
+<input id="tenR" type="range" min="1" step="1" aria-label="Tenure slider">
+</div>
+<p id="err" role="alert"></p>
+</section>
+
+<section class="panel result" aria-live="polite" aria-label="Results">
+<p class="k">Monthly EMI</p>
+<p class="big" id="emi">–</p>
+<div class="bar" aria-hidden="true"><span id="bp" style="width:50%"></span><span id="bi" style="width:50%"></span></div>
+<dl>
+<div><dt><span class="sw" style="background:var(--prin)"></span>Principal amount</dt><dd id="rp">–</dd></div>
+<div><dt><span class="sw" style="background:var(--int)"></span>Total interest</dt><dd id="ri">–</dd></div>
+<div><dt>Total payment</dt><dd id="rt">–</dd></div>
+</dl>
+</section>
+</div>
+
+<section class="panel" aria-labelledby="sch-h">
+<h2 id="sch-h">Repayment schedule</h2>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Year</th><th scope="col">Principal paid</th><th scope="col">Interest paid</th><th scope="col">Balance left</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="about">
+<h2>How the EMI is worked out</h2>
+<p>An equated monthly installment (EMI) is a fixed payment made every month until the loan is cleared. Each payment covers that month’s interest first, and the rest reduces the principal, so interest takes a large share early on and a small share near the end.</p>
+<p>The formula is <code>EMI = P × r × (1 + r)ⁿ ÷ ((1 + r)ⁿ − 1)</code>, where P is the loan amount, r is the monthly interest rate (annual rate ÷ 12 ÷ 100) and n is the number of monthly payments. Results are estimates; a lender’s fees, rounding and rate changes can alter the figures.</p>
+</section>
+</main>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var CUR={
+INR:{loc:"en-IN",min:50000,max:20000000,step:50000,amt:1000000,rate:9},
+USD:{loc:"en-US",min:1000,max:1000000,step:1000,amt:200000,rate:6.5},
+EUR:{loc:"en-IE",min:1000,max:1000000,step:1000,amt:200000,rate:4},
+GBP:{loc:"en-GB",min:1000,max:1000000,step:1000,amt:200000,rate:5}
+};
+var amt=$("amt"),amtR=$("amtR"),rate=$("rate"),rateR=$("rateR"),ten=$("ten"),tenR=$("tenR"),unit=$("unit"),cur=$("cur"),err=$("err");
+
+function money(n){
+var c=CUR[cur.value];
+return new Intl.NumberFormat(c.loc,{style:"currency",currency:cur.value,maximumFractionDigits:0}).format(n);
+}
+function setCurrency(reset){
+var c=CUR[cur.value];
+amtR.min=c.min;amtR.max=c.max;amtR.step=c.step;
+if(reset){amt.value=c.amt;amtR.value=c.amt;rate.value=c.rate;rateR.value=c.rate}
+}
+function setUnit(){
+tenR.max=unit.value==="years"?30:360;
+}
+function blank(msg){
+err.textContent=msg;
+["emi","rp","ri","rt"].forEach(function(id){$(id).textContent="–"});
+$("rows").innerHTML="";
+$("bp").style.width="50%";$("bi").style.width="50%";
+}
+function calc(){
+var P=parseFloat(amt.value),R=parseFloat(rate.value),T=parseFloat(ten.value);
+var n=Math.round(unit.value==="years"?T*12:T);
+if(!(P>0)){return blank("Enter a loan amount greater than zero.")}
+if(!(R>=0&&R<=100)){return blank("Enter an interest rate between 0 and 100.")}
+if(!(n>=1&&n<=1200)){return blank("Enter a tenure between 1 month and 100 years.")}
+err.textContent="";
+var r=R/1200,emi=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+var total=emi*n,interest=total-P;
+$("emi").textContent=money(emi);
+$("rp").textContent=money(P);
+$("ri").textContent=money(interest);
+$("rt").textContent=money(total);
+var pp=Math.max(2,Math.min(98,P/total*100));
+$("bp").style.width=pp+"%";$("bi").style.width=(100-pp)+"%";
+var bal=P,years=[],m,y,i,p;
+for(m=1;m<=n;m++){
+y=Math.ceil(m/12)-1;
+if(!years[y]){years[y]={p:0,i:0,b:0}}
+i=bal*r;p=emi-i;bal-=p;
+years[y].p+=p;years[y].i+=i;years[y].b=Math.max(0,bal);
+}
+var html="";
+years.forEach(function(row,idx){
+html+="<tr><td>"+(idx+1)+"</td><td>"+money(row.p)+"</td><td>"+money(row.i)+"</td><td>"+money(Math.round(row.b)<1?0:row.b)+"</td></tr>";
+});
+$("rows").innerHTML=html;
+}
+function link(num,range){
+num.addEventListener("input",function(){range.value=num.value;calc()});
+range.addEventListener("input",function(){num.value=range.value;calc()});
+}
+link(amt,amtR);link(rate,rateR);link(ten,tenR);
+cur.addEventListener("change",function(){setCurrency(true);calc()});
+unit.addEventListener("change",function(){
+var T=parseFloat(ten.value)||0;
+T=unit.value==="months"?Math.round(T*12):Math.max(1,Math.round(T/12));
+ten.value=T;setUnit();tenR.value=T;calc();
+});
+setCurrency(true);setUnit();
+ten.value=20;tenR.value=20;
+calc();
+})();
+</script>
+</body>
+</html>
